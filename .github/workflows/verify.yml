@@ -1,0 +1,25 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test -race ./...
+      - run: go install sigs.k8s.io/kind@v0.33.0
+      - run: '"$(go env GOPATH)/bin/kind" version'
+      - run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: ./scripts/setup.sh
+      - run: python3 scripts/demo.py
+      - uses: actions/upload-artifact@v7
+        if: success()
+        with:
+          name: live-rollout-results
+          path: build/evidence.json

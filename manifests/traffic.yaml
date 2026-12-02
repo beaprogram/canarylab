@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: canarylab-stable
+spec:
+  selector:
+    app: canarylab
+  ports:
+    - port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: canarylab-candidate
+spec:
+  selector:
+    app: canarylab
+  ports:
+    - port: 8080
+      targetPort: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: canarylab-weighted
+spec:
+  weighted:
+    services:
+      - name: canarylab-stable
+        port: 8080
+        weight: 100
+      - name: canarylab-candidate
+        port: 8080
+        weight: 0
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: canarylab
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/`)
+      services:
+        - kind: TraefikService
+          name: canarylab-weighted

@@ -1,0 +1,117 @@
+{
+  "router": "Traefik",
+  "cluster": "kind",
+  "canary_weight": 20,
+  "direct_regression_reference": {
+    "total": 120,
+    "errors": 40
+  },
+  "runs": [
+    {
+      "release": "healthy-v2",
+      "phase": "Successful",
+      "metrics": {
+        "error-rate": "Successful",
+        "tail-latency": "Successful"
+      },
+      "decision_seconds": 33.45,
+      "weights_after_decision": {
+        "stable": 100,
+        "candidate": 0
+      },
+      "traffic": [
+        {
+          "release": "healthy-v2",
+          "status": 200,
+          "requests": 465
+        },
+        {
+          "release": "stable-v1",
+          "status": 200,
+          "requests": 1840
+        }
+      ]
+    },
+    {
+      "release": "fault-v3",
+      "phase": "Failed",
+      "metrics": {
+        "tail-latency": "Successful",
+        "error-rate": "Failed"
+      },
+      "decision_seconds": 29.11,
+      "weights_after_decision": {
+        "stable": 100,
+        "candidate": 0
+      },
+      "traffic": [
+        {
+          "release": "fault-v3",
+          "status": 200,
+          "requests": 258
+        },
+        {
+          "release": "fault-v3",
+          "status": 500,
+          "requests": 128
+        },
+        {
+          "release": "healthy-v2",
+          "status": 200,
+          "requests": 1640
+        }
+      ]
+    },
+    {
+      "release": "slow-v4",
+      "phase": "Failed",
+      "metrics": {
+        "error-rate": "Successful",
+        "tail-latency": "Failed"
+      },
+      "decision_seconds": 29.47,
+      "weights_after_decision": {
+        "stable": 100,
+        "candidate": 0
+      },
+      "traffic": [
+        {
+          "release": "healthy-v2",
+          "status": 200,
+          "requests": 1006
+        },
+        {
+          "release": "slow-v4",
+          "status": 200,
+          "requests": 189
+        }
+      ]
+    },
+    {
+      "release": "silent-v5",
+      "phase": "Inconclusive",
+      "metrics": {
+        "tail-latency": "Inconclusive",
+        "error-rate": "Inconclusive"
+      },
+      "decision_seconds": 29.75,
+      "weights_after_decision": {
+        "stable": 80,
+        "candidate": 20
+      },
+      "traffic": [
+        {
+          "release": "healthy-v2",
+          "status": 200,
+          "requests": 1640
+        },
+        {
+          "release": "silent-v5",
+          "status": 200,
+          "requests": 365
+        }
+      ]
+    }
+  ],
+  "stable_only_probes_after_each_abort": 30
+}

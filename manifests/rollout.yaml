@@ -1,0 +1,102 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canarylab-guard
+spec:
+  args:
+    - name: candidate-hash
+  metrics:
+    - name: error-rate
+      count: 1
+      failureLimit: 0
+      inconclusiveLimit: 0
+      successCondition: len(result) == 1 && result[0] == 1
+      failureCondition: len(result) == 1 && result[0] == 0
+      provider:
+        prometheus:
+          address: http://canarylab-prometheus.canarylab.svc.cluster.local:9090
+          query: |
+            (
+              sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}", outcome="error"}[24s]))
+              / sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s]))
+              <= bool 0.05
+            ) and (
+              sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s])) >= 15
+            )
+    - name: tail-latency
+      count: 1
+      failureLimit: 0
+      inconclusiveLimit: 0
+      successCondition: len(result) == 1 && result[0] == 1
+      failureCondition: len(result) == 1 && result[0] == 0
+      provider:
+        prometheus:
+          address: http://canarylab-prometheus.canarylab.svc.cluster.local:9090
+          query: |
+            (
+              histogram_quantile(0.95,
+                sum by (le) (rate(canary_request_duration_seconds_bucket{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s]))
+              ) <= bool 0.25
+            ) and (
+              sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s])) >= 15
+            )
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: canarylab
+spec:
+  replicas: 2
+  revisionHistoryLimit: 4
+  selector:
+    matchLabels:
+      app: canarylab
+  template:
+    metadata:
+      labels:
+        app: canarylab
+    spec:
+      containers:
+        - name: app
+          image: canarylab-app:1
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+          resources:
+            requests: {cpu: '25m', memory: '16Mi'}
+            limits: {cpu: '250m', memory: '64Mi'}
+          env:
+            - name: RELEASE
+              value: stable-v1
+            - name: PROFILE
+              value: healthy
+            - name: REVISION
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['rollouts-pod-template-hash']
+  strategy:
+    canary:
+      stableService: canarylab-stable
+      canaryService: canarylab-candidate
+      abortScaleDownDelaySeconds: 8
+      scaleDownDelaySeconds: 8
+      trafficRouting:
+        traefik:
+          weightedTraefikServiceName: canarylab-weighted
+      steps:
+        - setWeight: 20
+        - pause:
+            duration: 28s
+        - analysis:
+            templates:
+              - templateName: canarylab-guard
+            args:
+              - name: candidate-hash
+                valueFrom:
+                  podTemplateHashValue: Latest

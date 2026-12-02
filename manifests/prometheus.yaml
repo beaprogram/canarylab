@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: canarylab-prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 2s
+      scrape_timeout: 1s
+    scrape_configs:
+      - job_name: canarylab-pods
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              own_namespace: true
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            regex: canarylab
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_container_port_name]
+            regex: http
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_ready]
+            regex: 'true'
+            action: keep
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: canarylab-prometheus
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: canarylab-prometheus
+rules:
+  - apiGroups: ['']
+    resources: ['pods']
+    verbs: ['get', 'list', 'watch']
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: canarylab-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: canarylab-prometheus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: canarylab-prometheus
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: canarylab-prometheus
+spec:
+  selector:
+    matchLabels:
+      app: canarylab-prometheus
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: canarylab-prometheus
+    spec:
+      serviceAccountName: canarylab-prometheus
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.0
+          args: ['--config.file=/etc/prom-config/prometheus.yml', '--storage.tsdb.retention.time=2h']
+          ports:
+            - name: http
+              containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prom-config
+              readOnly: true
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: canarylab-prometheus
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: canarylab-prometheus
+spec:
+  selector:
+    app: canarylab-prometheus
+  ports:
+    - port: 9090
+      targetPort: http
