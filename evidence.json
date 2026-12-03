@@ -4,17 +4,36 @@
   "canary_weight": 20,
   "direct_regression_reference": {
     "total": 120,
-    "errors": 40
+    "errors": 40,
+    "client_p95_ms": 10.94,
+    "requests_over_250_ms": 0
+  },
+  "direct_latency_reference": {
+    "total": 120,
+    "errors": 0,
+    "client_p95_ms": 342.92,
+    "requests_over_250_ms": 120
   },
   "runs": [
     {
       "release": "healthy-v2",
       "phase": "Successful",
       "metrics": {
-        "error-rate": "Successful",
-        "tail-latency": "Successful"
+        "error-rate": {
+          "phase": "Successful",
+          "value": [
+            0
+          ]
+        },
+        "tail-latency": {
+          "phase": "Successful",
+          "value": [
+            0.0095
+          ]
+        }
       },
-      "decision_seconds": 33.45,
+      "decision_seconds": 28.343,
+      "seconds_from_decision_to_stable_probes": null,
       "weights_after_decision": {
         "stable": 100,
         "candidate": 0
@@ -23,12 +42,12 @@
         {
           "release": "healthy-v2",
           "status": 200,
-          "requests": 465
+          "requests": 421
         },
         {
           "release": "stable-v1",
           "status": 200,
-          "requests": 1840
+          "requests": 1724
         }
       ]
     },
@@ -36,10 +55,21 @@
       "release": "fault-v3",
       "phase": "Failed",
       "metrics": {
-        "tail-latency": "Successful",
-        "error-rate": "Failed"
+        "tail-latency": {
+          "phase": "Successful",
+          "value": [
+            0.0095
+          ]
+        },
+        "error-rate": {
+          "phase": "Failed",
+          "value": [
+            0.3344262295081967
+          ]
+        }
       },
-      "decision_seconds": 29.11,
+      "decision_seconds": 29.935,
+      "seconds_from_decision_to_stable_probes": 2.486,
       "weights_after_decision": {
         "stable": 100,
         "candidate": 0
@@ -48,7 +78,7 @@
         {
           "release": "fault-v3",
           "status": 200,
-          "requests": 258
+          "requests": 253
         },
         {
           "release": "fault-v3",
@@ -58,7 +88,7 @@
         {
           "release": "healthy-v2",
           "status": 200,
-          "requests": 1640
+          "requests": 1879
         }
       ]
     },
@@ -66,10 +96,21 @@
       "release": "slow-v4",
       "phase": "Failed",
       "metrics": {
-        "error-rate": "Successful",
-        "tail-latency": "Failed"
+        "tail-latency": {
+          "phase": "Failed",
+          "value": [
+            0.4875
+          ]
+        },
+        "error-rate": {
+          "phase": "Successful",
+          "value": [
+            0
+          ]
+        }
       },
-      "decision_seconds": 29.47,
+      "decision_seconds": 28.873,
+      "seconds_from_decision_to_stable_probes": 1.929,
       "weights_after_decision": {
         "stable": 100,
         "candidate": 0
@@ -78,12 +119,12 @@
         {
           "release": "healthy-v2",
           "status": 200,
-          "requests": 1006
+          "requests": 992
         },
         {
           "release": "slow-v4",
           "status": 200,
-          "requests": 189
+          "requests": 212
         }
       ]
     },
@@ -91,10 +132,17 @@
       "release": "silent-v5",
       "phase": "Inconclusive",
       "metrics": {
-        "tail-latency": "Inconclusive",
-        "error-rate": "Inconclusive"
+        "error-rate": {
+          "phase": "Inconclusive",
+          "value": []
+        },
+        "tail-latency": {
+          "phase": "Inconclusive",
+          "value": []
+        }
       },
-      "decision_seconds": 29.75,
+      "decision_seconds": 28.972,
+      "seconds_from_decision_to_stable_probes": null,
       "weights_after_decision": {
         "stable": 80,
         "candidate": 20
@@ -103,12 +151,12 @@
         {
           "release": "healthy-v2",
           "status": 200,
-          "requests": 1640
+          "requests": 1634
         },
         {
           "release": "silent-v5",
           "status": 200,
-          "requests": 365
+          "requests": 381
         }
       ]
     }

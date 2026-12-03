@@ -28,4 +28,11 @@ After an inconclusive analysis the controller keeps the staged canary allocation
 
 ## Recorded run
 
-The 20% rollout produced 128 HTTP 500 responses across 2,026 requests (6.3%) up to the regression decision at 29.1 seconds. The direct control produced 40 HTTP 500 responses across 120 requests (33.3%). Each abort was followed by 30 successful probes served by the previous release. These are local synthetic measurements with separate observation windows. [Raw run output](evidence.json)
+| Scenario | Measured gate | Decision after release patch | Stable traffic verified after decision |
+|---|---:|---:|---:|
+| HTTP regression | 33.4% candidate error rate | 29.93 s | 2.49 s |
+| Latency regression | 488 ms candidate p95 | 28.87 s | 1.93 s |
+
+The gated HTTP regression produced 128 HTTP 500 responses across 2,260 requests. The direct control produced 40 errors across 120 requests. The slow canary served 212 candidate responses before traffic returned to stable. In the direct slow control, 120 of 120 requests exceeded 250 ms. The controls and canaries use separate observation windows. The direct controls measure client latency and Prometheus measures a server-side histogram.
+
+[Operator runbook](RUNBOOK.md) · [Raw run output](evidence.json)

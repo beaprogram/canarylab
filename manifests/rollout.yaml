@@ -10,8 +10,8 @@ spec:
       count: 1
       failureLimit: 0
       inconclusiveLimit: 0
-      successCondition: len(result) == 1 && result[0] == 1
-      failureCondition: len(result) == 1 && result[0] == 0
+      successCondition: len(result) == 1 && result[0] <= 0.05
+      failureCondition: len(result) == 1 && result[0] > 0.05
       provider:
         prometheus:
           address: http://canarylab-prometheus.canarylab.svc.cluster.local:9090
@@ -19,7 +19,6 @@ spec:
             (
               sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}", outcome="error"}[24s]))
               / sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s]))
-              <= bool 0.05
             ) and (
               sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s])) >= 15
             )
@@ -27,8 +26,8 @@ spec:
       count: 1
       failureLimit: 0
       inconclusiveLimit: 0
-      successCondition: len(result) == 1 && result[0] == 1
-      failureCondition: len(result) == 1 && result[0] == 0
+      successCondition: len(result) == 1 && result[0] <= 0.25
+      failureCondition: len(result) == 1 && result[0] > 0.25
       provider:
         prometheus:
           address: http://canarylab-prometheus.canarylab.svc.cluster.local:9090
@@ -36,7 +35,7 @@ spec:
             (
               histogram_quantile(0.95,
                 sum by (le) (rate(canary_request_duration_seconds_bucket{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s]))
-              ) <= bool 0.25
+              )
             ) and (
               sum(increase(canary_http_requests_total{job="canarylab-pods", revision="{{args.candidate-hash}}"}[24s])) >= 15
             )
